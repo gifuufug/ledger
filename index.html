@@ -17,7 +17,7 @@
   header {
     flex: 0 0 auto; background: #2563eb; color: #fff;
     padding: 14px 12px 10px; box-shadow: 0 2px 8px rgba(0,0,0,.15);
-    z-index: 10;
+    z-index: 10; position: relative;
   }
   .summary { display: flex; gap: 10px; }
   .sum-item {
@@ -26,37 +26,63 @@
   }
   .sum-item span { font-size: 12px; opacity: .85; display: block; }
   .sum-item b { font-size: 24px; display: block; margin-top: 2px; }
+  
+  /* 顶部按钮区 */
   .tools { display: flex; gap: 8px; margin-top: 8px; }
-  .tools button {
-    flex: 1; border: 0; border-radius: 8px; padding: 7px;
+  .tools button, .back-btn {
+    border: 0; border-radius: 8px; padding: 7px;
     background: rgba(255,255,255,.2); color: #fff; font-size: 13px;
   }
+  .tools button { flex: 1; }
+  .back-btn { display: none; width: 100%; background: #1d4ed8; margin-top: 8px; font-size: 14px; padding: 10px; font-weight: bold;}
+
   main { flex: 1 1 auto; overflow-y: auto; padding: 12px 12px 90px; }
-  .day-card {
-    background: #fff; border-radius: 14px; padding: 12px;
+  
+  /* 月份列表卡片 */
+  .month-card {
+    background: #fff; border-radius: 14px; padding: 16px;
     margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08);
+    display: flex; justify-content: space-between; align-items: center;
   }
-  .day-head { display: flex; align-items: center; justify-content: space-between; }
-  .day-date { font-weight: 700; font-size: 15px; }
-  .day-total { color: #2563eb; font-weight: 700; }
+  .month-title { font-size: 18px; font-weight: bold; color: #1e293b; }
+  .month-total { font-size: 18px; font-weight: bold; color: #2563eb; }
+
+  /* 每天的数据卡片 - 交替颜色 */
+  .day-card {
+    border-radius: 14px; padding: 12px; margin-bottom: 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.08);
+    border: 1px solid #e2e8f0;
+  }
+  .day-card.color-a { background: #ffffff; } /* 颜色A：纯白 */
+  .day-card.color-b { background: #e0f2fe; } /* 颜色B：浅蓝灰（交替穿插） */
+
+  .day-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #cbd5e1; padding-bottom: 8px; margin-bottom: 8px;}
+  .day-date { font-weight: 700; font-size: 16px; }
+  .day-total { color: #b91c1c; font-weight: 700; font-size: 16px; }
+  
+  /* 明细行：备注、数量、价格 */
   .entry {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 8px 0; border-bottom: 1px dashed #e2e8f0; font-size: 14px;
+    padding: 6px 0; font-size: 14px;
   }
-  .entry:last-child { border-bottom: 0; }
-  .entry .muted { color: #64748b; font-size: 12px; margin-left: 6px; }
-  .entry .price { color: #0f172a; font-weight: 600; margin-right: 8px; }
+  .entry .desc { flex: 1; color: #334155; }
+  .entry .qty { margin: 0 12px; color: #64748b; font-weight: 500;}
+  .entry .price { font-weight: 600; color: #0f172a; margin-right: 10px; }
+  
   .entry button {
-    border: 0; background: #fee2e2; color: #b91c1c;
+    border: 0; background: #fecdd3; color: #be123c;
     border-radius: 6px; padding: 4px 8px; font-size: 12px;
   }
-  .day-actions { display: flex; gap: 8px; margin-top: 10px; }
+  
+  .day-actions { display: flex; gap: 8px; margin-top: 10px; border-top: 1px dashed #cbd5e1; padding-top: 10px;}
   .day-actions button {
     flex: 1; border: 0; border-radius: 8px; padding: 8px;
-    font-size: 13px; background: #dbeafe; color: #1d4ed8;
+    font-size: 13px; background: #bfdbfe; color: #1d4ed8;
   }
-  .day-actions .del { background: #fee2e2; color: #b91c1c; }
+  .day-actions .del { background: #fecdd3; color: #be123c; }
+
   .empty { text-align: center; color: #64748b; padding: 40px 10px; font-size: 14px; }
+  
   .fab {
     position: fixed; right: 18px; bottom: 18px; z-index: 20;
     border: 0; border-radius: 50px; padding: 14px 20px;
@@ -99,9 +125,16 @@
     <button id="importBtn">导入备份</button>
     <input type="file" id="importFile" accept=".json,application/json" hidden>
   </div>
+  <!-- 返回月份列表按钮（只在查看每天明细时显示） -->
+  <button class="back-btn" id="backBtn" onclick="goBack()">⬅ 返回月份列表</button>
 </header>
 
-<main id="list"></main>
+<!-- 视图1：月份列表 -->
+<main id="monthsView"></main>
+
+<!-- 视图2：某个月的明细 -->
+<main id="daysView" style="display:none;"></main>
+
 <button class="fab" id="addDayBtn">＋ 添加一天</button>
 
 <div class="modal hidden" id="modal">
@@ -118,8 +151,8 @@
     <label>数量 / 门数
       <input id="qty" type="number" min="1" value="1" inputmode="numeric">
     </label>
-    <label>备注（可不填）
-      <input id="note" type="text" placeholder="如：床1垫子3、更换床头">
+    <label>备注（如：床1垫子3、更换床头）
+      <input id="note" type="text" placeholder="写清楚内容方便对账">
     </label>
     <div class="modal-actions">
       <button class="cancel" id="cancelBtn">取消</button>
@@ -130,10 +163,13 @@
 
 <script>
 const KEY = 'furniture_ledger_v1';
-const CAT_NAME = { bed:'床', other:'其他50元档', sofa:'沙发', wardrobe:'衣柜' };
+const CAT_NAME = { bed:'床', other:'其他', sofa:'沙发', wardrobe:'衣柜' };
 
 let days = [];
 try { days = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch(e) { days = []; }
+
+let currentView = 'months'; // 'months' 或 'days'
+let currentMonthStr = '';   // 格式 '2023-11'
 
 function save() { localStorage.setItem(KEY, JSON.stringify(days)); }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
@@ -143,9 +179,7 @@ function todayStr() {
   return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate());
 }
 function escapeHtml(s) {
-  return String(s || '').replace(/[&<>"']/g, c => ({
-    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-  }[c]));
+  return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 }
 function entryPrice(e) {
   const q = Number(e.qty) || 0;
@@ -162,39 +196,132 @@ function dayTotal(d) {
 function allTotal() {
   return days.reduce((s, d) => s + dayTotal(d), 0);
 }
+
+// 切换视图
+function goBack() {
+  currentView = 'months';
+  currentMonthStr = '';
+  render();
+}
+
+// 核心渲染函数
 function render() {
   const total = allTotal();
   document.getElementById('total').textContent = total;
   document.getElementById('mine').textContent = Math.floor(total / 2);
 
-  const list = document.getElementById('list');
+  const monthsView = document.getElementById('monthsView');
+  const daysView = document.getElementById('daysView');
+  const backBtn = document.getElementById('backBtn');
+  const addDayBtn = document.getElementById('addDayBtn');
+
+  if (currentView === 'months') {
+    monthsView.style.display = 'block';
+    daysView.style.display = 'none';
+    backBtn.style.display = 'none';
+    addDayBtn.style.display = 'block';
+    renderMonths();
+  } else {
+    monthsView.style.display = 'none';
+    daysView.style.display = 'block';
+    backBtn.style.display = 'block';
+    addDayBtn.style.display = 'block';
+    renderDays();
+  }
+}
+
+// 渲染月份列表
+function renderMonths() {
+  const container = document.getElementById('monthsView');
   if (!days.length) {
-    list.innerHTML = '<div class="empty">还没有记录<br>点右下角“添加一天”开始</div>';
+    container.innerHTML = '<div class="empty">还没有记录<br>点右下角“添加一天”开始</div>';
     return;
   }
-  const sorted = [...days].sort((a,b) => (b.date || '').localeCompare(a.date || ''));
-  list.innerHTML = sorted.map(d => {
+
+  // 提取所有存在的月份并倒序
+  const monthsMap = {};
+  days.forEach(d => {
+    const m = d.date.substring(0, 7); // 'YYYY-MM'
+    if (!monthsMap[m]) monthsMap[m] = [];
+    monthsMap[m].push(d);
+  });
+  
+  const sortedMonths = Object.keys(monthsMap).sort((a,b) => b.localeCompare(a));
+
+  container.innerHTML = sortedMonths.map(m => {
+    const monthTotal = monthsMap[m].reduce((s, d) => s + dayTotal(d), 0);
+    return `
+      <div class="month-card" onclick="enterMonth('${m}')">
+        <div class="month-title">${m.replace('-', '年')}月</div>
+        <div class="month-total">${monthTotal} 元 ➔</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// 进入某个月份
+function enterMonth(m) {
+  currentMonthStr = m;
+  currentView = 'days';
+  render();
+}
+
+// 渲染某个月的每天明细
+function renderDays() {
+  const container = document.getElementById('daysView');
+  // 筛选出属于当前月份的记录，并按日期倒序
+  const monthDays = days.filter(d => d.date.startsWith(currentMonthStr)).sort((a,b) => b.date.localeCompare(a.date));
+
+  if (!monthDays.length) {
+    container.innerHTML = '<div class="empty">这个月还没有记录</div>';
+    return;
+  }
+
+  container.innerHTML = monthDays.map((d, index) => {
+    // 颜色交替逻辑：偶数索引用 color-a，奇数索引用 color-b
+    const colorClass = index % 2 === 0 ? 'color-a' : 'color-b';
+
     const entriesHtml = (d.entries || []).map(e => {
-      const note = e.note ? '<span class="muted">' + escapeHtml(e.note) + '</span>' : '';
-      return '<div class="entry">' +
-        '<div>' + CAT_NAME[e.cat] + ' × ' + e.qty + note + '</div>' +
-        '<div><span class="price">' + entryPrice(e) + '元</span>' +
-        '<button data-action="del-entry" data-day="' + d.id + '" data-entry="' + e.id + '">删</button></div>' +
-      '</div>';
+      // 如果没有填备注，就显示类别名
+      const desc = e.note ? escapeHtml(e.note) : (CAT_NAME[e.cat] + '明细');
+      return `
+        <div class="entry">
+          <div class="desc">${desc}</div>
+          <div class="qty">x${e.qty}</div>
+          <div class="price">${entryPrice(e)}元</div>
+          <button onclick="delEntry('${d.id}', '${e.id}')">删</button>
+        </div>
+      `;
     }).join('') || '<div class="entry"><span class="muted">暂无明细</span></div>';
 
-    return '<div class="day-card">' +
-      '<div class="day-head">' +
-        '<div class="day-date">' + escapeHtml(d.date) + '</div>' +
-        '<div class="day-total">当天 ' + dayTotal(d) + ' 元</div>' +
-      '</div>' +
-      entriesHtml +
-      '<div class="day-actions">' +
-        '<button data-action="add-entry" data-day="' + d.id + '">＋ 添加明细</button>' +
-        '<button class="del" data-action="del-day" data-day="' + d.id + '">删除这一天</button>' +
-      '</div>' +
-    '</div>';
+    return `
+      <div class="day-card ${colorClass}">
+        <div class="day-head">
+          <div class="day-date">${d.date}</div>
+          <div class="day-total">当天 ${dayTotal(d)} 元</div>
+        </div>
+        ${entriesHtml}
+        <div class="day-actions">
+          <button onclick="openModal('${d.id}')">＋ 添加明细</button>
+          <button class="del" onclick="delDay('${d.id}')">删除这一天</button>
+        </div>
+      </div>
+    `;
   }).join('');
+}
+
+// 操作逻辑
+function delDay(dayId) {
+  if (!confirm('确定删除这一天及全部明细？')) return;
+  days = days.filter(d => d.id !== dayId);
+  save(); render();
+}
+
+function delEntry(dayId, entryId) {
+  const d = days.find(x => x.id === dayId);
+  if (!d) return;
+  d.entries = (d.entries || []).filter(e => e.id !== entryId);
+  save(); render();
 }
 
 let currentDayId = null;
@@ -208,33 +335,8 @@ function openModal(dayId) {
 }
 function closeModal() { modal.classList.add('hidden'); currentDayId = null; }
 
-document.getElementById('list').addEventListener('click', function(ev) {
-  const btn = ev.target.closest('button[data-action]');
-  if (!btn) return;
-  const action = btn.dataset.action;
-  const dayId = btn.dataset.day;
-  if (action === 'add-entry') { openModal(dayId); return; }
-  if (action === 'del-day') {
-    if (!confirm('确定删除这一天及全部明细？')) return;
-    days = days.filter(d => d.id !== dayId);
-    save(); render(); return;
-  }
-  if (action === 'del-entry') {
-    const entryId = btn.dataset.entry;
-    const d = days.find(x => x.id === dayId);
-    if (!d) return;
-    d.entries = (d.entries || []).filter(e => e.id !== entryId);
-    save(); render();
-  }
-});
-
-document.getElementById('addDayBtn').addEventListener('click', function() {
-  days.push({ id: uid(), date: todayStr(), entries: [] });
-  save(); render();
-});
-
-document.getElementById('cancelBtn').addEventListener('click', closeModal);
-document.getElementById('saveEntryBtn').addEventListener('click', function() {
+document.getElementById('cancelBtn').onclick = closeModal;
+document.getElementById('saveEntryBtn').onclick = function() {
   const qty = parseInt(document.getElementById('qty').value, 10);
   if (!qty || qty < 1) { alert('数量至少为 1'); return; }
   const d = days.find(x => x.id === currentDayId);
@@ -247,20 +349,42 @@ document.getElementById('saveEntryBtn').addEventListener('click', function() {
     note: document.getElementById('note').value.trim()
   });
   save(); closeModal(); render();
-});
+};
 
-document.getElementById('exportBtn').addEventListener('click', function() {
+document.getElementById('addDayBtn').onclick = function() {
+  // 自动使用当前查看的月份，如果是今天，就用今天日期
+  let newDate = todayStr();
+  if (currentView === 'days' && currentMonthStr) {
+    // 如果当月就是当前月，默认今天，否则默认当月1号
+    if (!newDate.startsWith(currentMonthStr)) {
+      newDate = currentMonthStr + '-01';
+    }
+  }
+  
+  days.push({ id: uid(), date: newDate, entries: [] });
+  save(); 
+  
+  // 如果在月份列表添加，直接跳进对应月份
+  if (currentView === 'months') {
+    enterMonth(newDate.substring(0, 7));
+  } else {
+    render(); 
+  }
+};
+
+// 导出导入
+document.getElementById('exportBtn').onclick = function() {
   const blob = new Blob([JSON.stringify(days, null, 2)], { type:'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = '家具记账备份_' + todayStr() + '.json';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-});
-document.getElementById('importBtn').addEventListener('click', function() {
+};
+document.getElementById('importBtn').onclick = function() {
   document.getElementById('importFile').click();
-});
-document.getElementById('importFile').addEventListener('change', function(ev) {
+};
+document.getElementById('importFile').onchange = function(ev) {
   const file = ev.target.files[0];
   if (!file) return;
   const reader = new FileReader();
@@ -272,21 +396,22 @@ document.getElementById('importFile').addEventListener('change', function(ev) {
       days = data.map(d => ({
         id: d.id || uid(),
         date: d.date || todayStr(),
-        entries: (d.entries || []).map(e => ({
+        entries: (d.entries || []).map(e => ({条目: (d.条目 || []).映射(e => ({
           id: e.id || uid(), cat: e.cat, qty: Number(e.qty) || 1, note: e.note || ''
         }))
       }));
-      save(); render(); alert('导入成功');
+      save(); goBack(); alert('导入成功');
     } catch(e) { alert('导入失败：文件格式不正确'); }
   };
   reader.readAsText(file);
   ev.target.value = '';
-});
+};
 
-render();
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+// 初始化渲染
+render();渲染();
+if ('serviceWorker' in在 navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});导航器.serviceWorker.注册('./sw.js').捕获(() => {});
 }
-</script>
-</body>
+</script></脚本>
+</body></身体>
 </html>

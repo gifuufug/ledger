@@ -34,16 +34,13 @@
   }
   .tools button { flex: 1; }
   
-  /* 返回按钮 */
   .back-btn { 
     display: none; width: 100%; background: #1d4ed8; margin-top: 10px; 
     font-size: 14px; padding: 10px; font-weight: bold; border-radius: 10px;
   }
 
-  /* 底部多留点空间，防止被浮动按钮遮挡 */
   main { flex: 1 1 auto; overflow-y: auto; padding: 12px 12px 120px; }
   
-  /* 通用卡片 */
   .card {
     border-radius: 14px; padding: 16px; margin-bottom: 12px;
     box-shadow: 0 1px 4px rgba(0,0,0,.08);
@@ -52,18 +49,15 @@
   }
   .card:active { transform: scale(0.98); }
   
-  /* 月份卡片 */
   .month-card { background: #fff; }
   .month-title { font-size: 18px; font-weight: bold; color: #1e293b; }
   .month-total { font-size: 18px; font-weight: bold; color: #2563eb; }
 
-  /* 天数卡片 (交替颜色) */
   .day-card.color-a { background: #ffffff; } 
   .day-card.color-b { background: #e0f2fe; } 
   .day-date { font-size: 16px; font-weight: 600; }
   .day-total { font-size: 16px; font-weight: bold; color: #b91c1c; }
 
-  /* 明细列表 */
   .detail-header { margin-bottom: 12px; text-align: center; font-weight: bold; color: #475569; font-size: 15px; }
   .entry-list { background: #fff; border-radius: 14px; padding: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); border: 1px solid #e2e8f0; }
   .entry {
@@ -85,9 +79,8 @@
   }
   .day-actions .del { background: #fecdd3; color: #be123c; }
 
-  .empty { text-align: center; color: #64748b; padding: 40px 10px; font-size: 14px; }
+  .empty { text-align: center; color: #64748b; padding: 40px 10px; font-size: 14px; line-height: 1.6; }
   
-  /* 悬浮添加按钮 */
   .fab {
     position: fixed; right: 18px; bottom: 24px; z-index: 20;
     border: 0; border-radius: 50px; padding: 14px 20px;
@@ -95,7 +88,6 @@
     box-shadow: 0 4px 14px rgba(37,99,235,.4);
   }
 
-  /* 弹窗 */
   .modal {
     position: fixed; inset: 0; background: rgba(0,0,0,.45);
     display: flex; align-items: flex-end; z-index: 30;
@@ -139,6 +131,7 @@
 
 <button class="fab" id="addDayBtn">＋ 添加一天</button>
 
+<!-- 弹窗：添加明细 -->
 <div class="modal hidden" id="entryModal">
   <div class="modal-box">
     <h3>添加明细</h3>
@@ -163,6 +156,7 @@
   </div>
 </div>
 
+<!-- 弹窗：添加日期 -->
 <div class="modal hidden" id="dateModal">
   <div class="modal-box">
     <h3>选择日期</h3>
@@ -290,10 +284,11 @@ function renderDays() {
   }).join('');
 }
 
+// 修复了空数据报错的问题
 function renderEntries() {
+  // 找出这一天所有的记录（可能是空的，不报错，允许在里面添加）
   const dayRecords = days.filter(d => d.date === selectedDate);
-  if (!dayRecords.length) return '<div class="empty">数据异常，请返回</div>';
-
+  
   let allEntries = [];
   dayRecords.forEach(d => { allEntries.push(...(d.entries || [])); });
 
@@ -309,7 +304,7 @@ function renderEntries() {
         <button onclick="delEntry('${e.id}')">删</button>
       </div>
     `;
-  }).join('') || '<div class="entry" style="color:#94a3b8; justify-content:center;">暂无明细，请点击下方添加</div>';
+  }).join('') || '<div class="entry" style="color:#94a3b8; justify-content:center;">暂无明细，请点击下方按钮添加</div>';
 
   return `
     <div class="detail-header">${selectedDate} 明细（共 ${total} 元）</div>
@@ -382,6 +377,7 @@ function saveEntry() {
   const qty = parseInt(document.getElementById('qty').value, 10);
   if (!qty || qty < 1) { alert('数量至少为 1'); return; }
   
+  // 保存时如果没这天的记录，自动生成
   let dayRecord = days.find(d => d.date === selectedDate);
   if (!dayRecord) {
     dayRecord = { id: uid(), date: selectedDate, entries: [] };

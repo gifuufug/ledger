@@ -396,7 +396,7 @@ document.getElementById('importFile').onchange = function(ev) {
       days = data.map(d => ({
         id: d.id || uid(),
         date: d.date || todayStr(),
-        entries: (d.entries || []).map(e => ({条目: (d.条目 || []).映射(e => ({
+        entries: (d.entries || []).map(e => ({
           id: e.id || uid(), cat: e.cat, qty: Number(e.qty) || 1, note: e.note || ''
         }))
       }));
@@ -408,10 +408,10 @@ document.getElementById('importFile').onchange = function(ev) {
 };
 
 // 初始化渲染
-render();渲染();
-if ('serviceWorker' in在 navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});导航器.serviceWorker.注册('./sw.js').捕获(() => {});
+render();
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
-</script></脚本>
-</body></身体>
+</script>
+</body>
 </html>

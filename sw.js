@@ -1,9 +1,9 @@
-const CACHE = 'ledger-v1';
+const CACHE = 'ledger-v2''账本-v2';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
-  self.skipWaiting();
+  self.skipWaiting();自身.跳过等待();
 });
 
 self.addEventListener('activate', e => {
